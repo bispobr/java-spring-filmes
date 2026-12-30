@@ -9,32 +9,31 @@ import com.example.filme.service.FilmeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-
-import java.util.List;
-
 
 @Slf4j
 @RestController
 @RequestMapping("/Filmes")
 public class FilmeController {
-    @Autowired
-    private FilmeService filmeService;
 
-    @Autowired
-    FilmeMapper mapper;
+    private final FilmeService filmeService;
+    private final FilmeMapper mapper;
+
+    public FilmeController(FilmeService filmeService, FilmeMapper mapper) {
+        this.filmeService = filmeService;
+        this.mapper = mapper;
+    }
 
     @GetMapping("/TodosFilmes")
     @Operation(description = "Endpoint responsável por listar Todos os filmes do acervo")
     @ApiResponse(responseCode = "200", description = "Listagem bem sucedida")
     @ApiResponse(responseCode = "500", description = "Erro interno")
-    public ResponseEntity<List<FilmeRespostaDTO>> listarfilmes(){
-        log.info("Requisição para Listar todos os filmes recebida");
-        return ResponseEntity.ok().body(mapper.paraRespostaList(filmeService.pegarTodosFilmes()));
+    public ResponseEntity<List<FilmeRespostaDTO>> listarFilmes() {
+        log.info("Requisição para listar todos os filmes recebida");
+        return ResponseEntity.ok(mapper.paraRespostaList(filmeService.pegarTodosFilmes()));
     }
 
     @PostMapping("/titulo")
@@ -43,15 +42,13 @@ public class FilmeController {
     @ApiResponse(responseCode = "400", description = "Erro de Requisição")
     @ApiResponse(responseCode = "404", description = "Não encontrado")
     @ApiResponse(responseCode = "500", description = "Erro interno")
-    public ResponseEntity<Object> listarfilmesTitulo(@RequestBody @Valid BuscaRequisicaoDTO dto){
-
-        log.info("Requisição para listar Filmes por titulo  recebida");
-        List<Filme> encontrado = filmeService.FiltrobyTitulo(dto);
-        if (encontrado.isEmpty()){
+    public ResponseEntity<Object> listarFilmesPorTitulo(@RequestBody @Valid BuscaRequisicaoDTO dto) {
+        log.info("Requisição para listar filmes por título recebida");
+        List<Filme> encontrados = filmeService.filtrarPorTitulo(dto);
+        if (encontrados.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok().body(mapper.paraRespostaList(encontrado)) ;
-
+        return ResponseEntity.ok(mapper.paraRespostaList(encontrados));
     }
 
     @PostMapping("/buscaprefixo")
@@ -60,29 +57,28 @@ public class FilmeController {
     @ApiResponse(responseCode = "400", description = "Erro de Requisição")
     @ApiResponse(responseCode = "404", description = "Não encontrado")
     @ApiResponse(responseCode = "500", description = "Erro interno")
-    public ResponseEntity<List<BuscaRespostaDTO>> prefixo(@RequestBody @Valid BuscaRequisicaoDTO prefixo ){
-        log.info("Requisição de busca por titulo  recebida");
-        List<String> encontrado = filmeService.prefixo(prefixo);
-        if (encontrado.isEmpty()){
+    public ResponseEntity<List<BuscaRespostaDTO>> buscarPrefixo(@RequestBody @Valid BuscaRequisicaoDTO prefixo) {
+        log.info("Requisição de busca por título recebida");
+        List<String> encontrados = filmeService.buscarPorPrefixo(prefixo);
+        if (encontrados.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok().body(mapper.paraRespostaBuscaList(encontrado));
+        return ResponseEntity.ok(mapper.paraRespostaBuscaList(encontrados));
     }
 
     @PostMapping("/diretor")
-    @Operation(description = "Endpoint responsável por listar filme feitos pelo diretor")
+    @Operation(description = "Endpoint responsável por listar filmes feitos pelo diretor")
     @ApiResponse(responseCode = "200", description = "Listagem bem sucedida")
     @ApiResponse(responseCode = "400", description = "Erro de Requisição")
     @ApiResponse(responseCode = "404", description = "Não encontrado")
     @ApiResponse(responseCode = "500", description = "Erro interno")
-    public ResponseEntity<List<FilmeRespostaDTO>> listarfilmesDiretor(@RequestBody @Valid BuscaRequisicaoDTO diretor){
-        log.info("Requisição de listagem recebida");
-        List<Filme> encontardo = filmeService.FiltrobyDiretor(diretor);
-
-        if (encontardo.isEmpty()){
+    public ResponseEntity<List<FilmeRespostaDTO>> listarFilmesPorDiretor(
+            @RequestBody @Valid BuscaRequisicaoDTO diretor) {
+        log.info("Requisição de listagem por diretor recebida");
+        List<Filme> encontrados = filmeService.filtrarPorDiretor(diretor);
+        if (encontrados.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-
-        return ResponseEntity.ok().body(mapper.paraRespostaList(encontardo));
+        return ResponseEntity.ok(mapper.paraRespostaList(encontrados));
     }
 }

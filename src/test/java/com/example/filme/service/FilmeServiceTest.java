@@ -1,15 +1,15 @@
 package com.example.filme.service;
 
+import com.example.filme.SocrataProperties;
 import com.example.filme.dto.BuscaRequisicaoDTO;
 import com.example.filme.model.Filme;
+import java.util.List;
+import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.util.UriBuilder;
 import reactor.core.publisher.Flux;
-
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,19 +18,10 @@ import static org.mockito.Mockito.when;
 
 class FilmeServiceTest {
 
-    @Mock
     private WebClient webClient;
-
-    @Mock
     private WebClient.RequestHeadersUriSpec requestHeadersUriSpec;
-
-    @Mock
     private WebClient.RequestHeadersSpec requestHeadersSpec;
-
-    @Mock
     private WebClient.ResponseSpec responseSpec;
-
-    @InjectMocks
     private FilmeService filmeService;
 
     @BeforeEach
@@ -41,19 +32,20 @@ class FilmeServiceTest {
         requestHeadersSpec = mock(WebClient.RequestHeadersSpec.class);
         responseSpec = mock(WebClient.ResponseSpec.class);
 
+        SocrataProperties properties = new SocrataProperties();
+        properties.setPageSize(50_000);
         when(builder.baseUrl(any())).thenReturn(builder);
         when(builder.build()).thenReturn(webClient);
         when(webClient.get()).thenReturn(requestHeadersUriSpec);
-        when(requestHeadersUriSpec.retrieve()).thenReturn(responseSpec);
-
-        filmeService = new FilmeService(builder);
+        when(requestHeadersUriSpec.uri(any(Function.class))).thenReturn(requestHeadersSpec);
+        when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
+        filmeService = new FilmeService(builder, properties);
     }
 
     @Test
     void deveRetornarTodosFilmes() {
         Filme filme1 = new Filme("Filme A","1958","AVENIDA","FIC","tv","director","bell","bia","tia","123456","654872");
         Filme filme2 = new Filme("Filme W","1928","AVEA","FICts","tvT","directors","belly","bianca","tiara","123456","654872");
-
         when(responseSpec.bodyToFlux(Filme.class)).thenReturn(Flux.just(filme1, filme2));
 
         List<Filme> filmes = filmeService.pegarTodosFilmes();
@@ -67,10 +59,9 @@ class FilmeServiceTest {
     void deveFiltrarFilmesPorTitulo() {
         Filme filme1 = new Filme("Titanic","1958","AVENIDA","FIC","tv","director","bell","bia","tia","123456","654872");
         Filme filme2 = new Filme("Inception","1928","AVEA","FICts","tvT","directors","belly","bianca","tiara","123456","654872");
-
         when(responseSpec.bodyToFlux(Filme.class)).thenReturn(Flux.just(filme1, filme2));
 
-        List<Filme> resultado = filmeService.FiltrobyTitulo(new BuscaRequisicaoDTO("tita"));
+        List<Filme> resultado = filmeService.filtrarPorTitulo(new BuscaRequisicaoDTO("tita"));
 
         assertEquals(1, resultado.size());
         assertEquals("Titanic", resultado.getFirst().getTitle());
@@ -80,10 +71,9 @@ class FilmeServiceTest {
     void deveFiltrarFilmesPorDiretor() {
         Filme filme1 = new Filme("Titanic","1958","AVENIDA","FIC","tv","James Cameron","bell","bia","tia","123456","654872");
         Filme filme2 = new Filme("Inception","1928","AVEA","FICts","tvT","Christopher Nolan","belly","bianca","tiara","123456","654872");
-
         when(responseSpec.bodyToFlux(Filme.class)).thenReturn(Flux.just(filme1, filme2));
 
-        List<Filme> resultado = filmeService.FiltrobyDiretor(new BuscaRequisicaoDTO("cameron"));
+        List<Filme> resultado = filmeService.filtrarPorDiretor(new BuscaRequisicaoDTO("cameron"));
 
         assertEquals(1, resultado.size());
         assertEquals("James Cameron", resultado.getFirst().getDirector());
@@ -94,15 +84,12 @@ class FilmeServiceTest {
         Filme filme1 = new Filme("Titanic","1958","AVENIDA","FIC","tv","James Cameron","bell","bia","tia","123456","654872");
         Filme filme2 = new Filme("Top Gun","1928","AVEA","FICts","tvT","Tony ","belly","bianca","tiara","123456","654872");
         Filme filme3 = new Filme("Avatar","1958","AVENIDA","FIC","tv","James Cameron","bell","bia","tia","123456","654872");
-
-
         when(responseSpec.bodyToFlux(Filme.class)).thenReturn(Flux.just(filme1, filme2, filme3));
 
-        List<String> prefixos = filmeService.prefixo(new BuscaRequisicaoDTO("T"));
+        List<String> prefixos = filmeService.buscarPorPrefixo(new BuscaRequisicaoDTO("T"));
 
         assertTrue(prefixos.contains("Titanic"));
         assertTrue(prefixos.contains("Top Gun"));
         assertFalse(prefixos.contains("Avatar"));
     }
-
 }

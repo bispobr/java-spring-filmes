@@ -1,11 +1,13 @@
-FROM openjdk:21-ea-1-jdk-slim
+FROM eclipse-temurin:21-jre-jammy
 
 WORKDIR /app
 
-COPY target/filme-0.0.1-SNAPSHOT.jar /app/filme.jar
+RUN groupadd --system app && useradd --system --gid app --home-dir /app app
+
+COPY --chown=app:app target/filme-0.0.1-SNAPSHOT.jar /app/filme.jar
+
+USER app:app
 
 EXPOSE 8080
 
-CMD ["java", "-jar", "/app/filme.jar"]
-
-
+ENTRYPOINT ["java", "-jar", "/app/filme.jar"]
