@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app.socrata")
 public class SocrataProperties {
 
-    private String baseUrl = "https://data.sfgov.org/resource/yitu-d5am.json";
+    private String baseUrl = "https://data.sf.gov/resource/yitu-d5am.json";
     private Duration timeout = Duration.ofSeconds(10);
     private int pageSize = 50_000;
     private int maxPages = 10;
