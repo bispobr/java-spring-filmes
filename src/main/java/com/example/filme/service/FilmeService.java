@@ -65,14 +65,17 @@ public class FilmeService {
             requisicao = requisicao.retryWhen(Retry.backoff(
                             properties.getMaxAttempts() - 1, Duration.ofMillis(250))
                     .maxBackoff(Duration.ofSeconds(2))
-                    .filter(this::falhaTransitória));
+                    .filter(this::falhaTransitoria));
         }
 
-        List<Filme> registros = requisicao.block(properties.getTimeout().plusSeconds(1));
+        Duration limiteTotal = properties.getTimeout()
+                .multipliedBy(properties.getMaxAttempts())
+                .plusSeconds(properties.getMaxAttempts());
+        List<Filme> registros = requisicao.block(limiteTotal);
         return registros == null ? List.of() : registros;
     }
 
-    private boolean falhaTransitória(Throwable erro) {
+    private boolean falhaTransitoria(Throwable erro) {
         return erro instanceof WebClientRequestException
                 || erro instanceof TimeoutException
                 || (erro instanceof WebClientResponseException resposta

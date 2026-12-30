@@ -40,8 +40,7 @@ class FilmeServiceIntegrationTest {
                 .setHeader("Content-Type", "application/json")
                 .setBody("[{\"title\":\"Filme C\"}]"));
 
-        SocrataProperties propriedades = propriedades(2, 3);
-        FilmeService service = new FilmeService(WebClient.builder(), propriedades);
+        FilmeService service = new FilmeService(WebClient.builder(), propriedades(2, 3));
 
         List<Filme> filmes = service.pegarTodosFilmes();
 
@@ -69,6 +68,21 @@ class FilmeServiceIntegrationTest {
 
         assertEquals(1, filmes.size());
         assertEquals(2, servidor.getRequestCount());
+    }
+
+    @Test
+    void deveRespeitarOTempoLimiteDaConsulta() {
+        servidor.enqueue(new MockResponse()
+                .setHeader("Content-Type", "application/json")
+                .setBody("[{\"title\":\"Filme A\"}]")
+                .setBodyDelay(500, TimeUnit.MILLISECONDS));
+
+        SocrataProperties propriedades = propriedades(10, 1);
+        propriedades.setTimeout(Duration.ofMillis(100));
+        propriedades.setMaxAttempts(1);
+        FilmeService service = new FilmeService(WebClient.builder(), propriedades);
+
+        assertThrows(RuntimeException.class, service::pegarTodosFilmes);
     }
 
     @Test
